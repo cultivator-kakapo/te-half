@@ -2,7 +2,7 @@
 
 > 大家好，这是 Vibe Coding 时长两~~周~~**分**半的 TE 续作。
 
-**直接玩：https://daichou03.github.io/te-half/** （电脑、手机、平板都行）
+**直接玩：https://cultivator-kakapo.github.io/te-half/** （电脑、手机、平板都行）
 
 历史上原作五周做完，所以本续作是 1/2。
 

@@ -31,6 +31,7 @@
 <button class="btn" id="mute" tabindex="-1" aria-label="声音开关">♪</button>
 <button class="btn" id="pause" tabindex="-1" aria-label="暂停或继续">II</button>
 <script src="sim.js"></script>
+<script src="music.js"></script>
 <script>
 const { CFG, Sim, fmt, titleFor } = TE;
 const cv = document.getElementById('c'), g = cv.getContext('2d');
@@ -130,6 +131,7 @@ const SND = {
   shoot: () => beep(170, .03, 'square', .008), hit: () => beep(90, .03, 'square', .012),
   gain: () => { beep(520, .05); beep(780, .09); }, kill: () => beep(140, .16, 'sawtooth', .05, -110),
   hurt: () => beep(200, .25, 'sawtooth', .06, -150), gate: () => beep(330, .2, 'square', .04, 400),
+  push: () => beep(900, 1.1, 'square', .04, -780),
   phone: () => beep(990, .15), charge: () => beep(300, .5, 'square', .05, 900), dead: () => beep(400, 1.1, 'sawtooth', .07, -370),
 };
 
@@ -191,6 +193,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 
 function tick(dt) {
   mt += dt;
+  if (mode === 'intro' && mt - dt < INTRO.push && mt >= INTRO.push) SND.push();
   if (mode === 'intro' && mt > INTRO.end) startRun();
   if (mode !== 'play') { if (mode === 'over') stepFx(dt); return; }
   const dir = ((keys.ArrowRight || keys.KeyD) ? 1 : 0) - ((keys.ArrowLeft || keys.KeyA) ? 1 : 0);
@@ -279,6 +282,8 @@ function logo(cx, y, s) {
 }
 // 开场时间表（秒）
 const INTRO = { l1: .3, l2: 1.2, l3: 2.2, strike: 3.2, fen: 3.42, why1: 5, why2: 6.2, walk: 7.6, push: 8.9, end: 10.8 };
+const music = new TEMusic.Music(INTRO);
+const playMusic = () => music.update(ac, { mode, t: mt, row: sim.row, boss: sim.things.some(o => o.kind === 'boss'), muted });
 // 手写的“分”：故意写歪
 const FEN = ['.....#.......','....##...#...','....#....##..','...##.....#..','..##......##.','.##........##','##..#######.#','.......#..#..','......##..#..','......#...#..','.....##..##..','....##...#...','..###..###...','.##.....#....'];
 function scribble(t) {
@@ -345,7 +350,7 @@ let last = performance.now(), acc = 0;
 function frame(now) {
   acc = Math.max(0, Math.min(.1, acc + (now - last) / 1000)); last = now;
   while (acc >= CFG.step) { tick(CFG.step); acc -= CFG.step; }
-  render(); requestAnimationFrame(frame);
+  playMusic(); render(); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 </script>

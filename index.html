@@ -152,8 +152,8 @@ function toggleMute() { muted = !muted; document.getElementById('mute').classLis
 function togglePause() { if (mode === 'play') mode = 'pause'; else if (mode === 'pause') mode = 'play'; }
 function press() {
   wakeSound();
-  if (mode === 'title') { if (seen) startRun(); else { seen = true; setMode('intro'); } }
-  else if (mode === 'intro' && mt > .4) startRun();
+  if (mode === 'title') { if (seen) startRun(); else { seen = true; skipped = null; setMode('intro'); } }
+  else if (mode === 'intro') { if (mt >= INTRO.push) startRun(); else if (mt > .4) skipIntro(); }
   else if (mode === 'over' && mt > 1) startRun();
 }
 addEventListener('keydown', e => {
@@ -163,6 +163,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyP') togglePause();
   if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); press(); }
+  else if (mode === 'intro' && mt > .4 && e.code !== 'KeyM') skipIntro();   // 开场时任意键都能跳过
 });
 addEventListener('keyup', e => keys[e.code] = false);
 const leave = () => { for (const k in keys) keys[k] = false; drag = null; if (mode === 'play') mode = 'pause'; };
@@ -280,8 +281,17 @@ function logo(cx, y, s) {
   num('1', x, y, '#e85c5c', s, s); num('2', x + 5 * s, y + 10 * s, '#e85c5c', s, s);
   for (let i = 0; i < 11; i++) rect(x + 5 * s - i * s * .5, y + 2 * s + i * s, s, s, '#e85c5c');
 }
-// 开场时间表（秒）
-const INTRO = { l1: .3, l2: 1.2, l3: 2.2, strike: 3.2, fen: 3.42, why1: 5, why2: 6.2, walk: 7.6, push: 8.9, end: 10.8 };
+// 开场时间表：按《查拉图斯特拉如是说》的拍子排，再换算成秒。画面跟着音乐，不要反过来
+const BEAT = .9, INTRO = { l1: 1, l2: 3, l3: 5, strike: 8.75, fen: 9, drum: 11, why1: 15, why2: 17, walk: 19, push: 23, end: 25.1 };
+for (const k in INTRO) INTRO[k] *= BEAT;
+INTRO.beat = BEAT;
+const RUSH = .4;   // 跳过时，特工冲出来推人用的秒数
+const agentX = t => t < INTRO.walk ? -10 : Math.min(63, -10 + (t - INTRO.walk) / (INTRO.push - INTRO.walk) * 73);
+let skipped = null;   // 跳过开场的那一刻；文字停在那时的样子
+function skipIntro() {
+  if (skipped !== null || mt > INTRO.push - RUSH) return;
+  skipped = mt; mt = INTRO.push - RUSH; music.skipIntro();
+}
 const music = new TEMusic.Music(INTRO);
 const playMusic = () => music.update(ac, { mode, t: mt, row: sim.row, boss: sim.things.some(o => o.kind === 'boss'), muted });
 // 手写的“分”：故意写歪
@@ -304,14 +314,14 @@ function zhWidth(str, px) {
   return g.measureText(str).width;
 }
 function drawIntro() {
-  const t = mt, gy = 140;
+  const now = mt, t = skipped ?? now, gy = 140;   // now 管动作，t 管文字
   rect(0, 0, 160, 192, '#2c3c80'); rect(0, 84, 160, 24, '#6c4c90'); rect(0, 108, 160, 16, '#c86c50'); rect(0, 124, 160, 16, '#e8a050');
   for (let i = 0; i < 9; i++) rect(hash(i) * 156, 6 + hash(i + 50) * 60, 1, 2, '#ececec');
   rect(0, gy, 160, 52, '#4c8030'); rect(84, gy, 44, 52, '#000'); rect(80, gy, 4, 52, '#305818'); rect(128, gy, 4, 52, '#305818');
-  const { walk, push } = INTRO;
-  const ax = t < walk ? -10 : Math.min(63, -10 + (t - walk) / (push - walk) * 73);
-  sprite(S.agent, ax, gy - 8 - (t > walk && t < push ? Math.floor(t * 8) % 2 : 0));
-  const f = t - push;
+  const { walk, push } = INTRO, from = agentX(t);
+  const ax = skipped === null ? from : Math.min(63, from + (now - push + RUSH) / RUSH * (63 - from));
+  sprite(S.agent, ax, gy - 8 - (now > walk && now < push ? Math.floor(now * (skipped === null ? 5 : 16)) % 2 : 0));
+  const f = now - push;
   if (f < 0) sprite(S.te, 75, gy - 7);
   else { const y = gy - 7 - 40 * f + 95 * f * f; if (y < 200) sprite(S.te, 75 + Math.min(31, f * 60), y, { flip: f > .35 }); }
   if (t < INTRO.why1) {

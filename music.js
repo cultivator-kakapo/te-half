@@ -29,22 +29,21 @@
     bass: seq('Bb2:2 F2:2 Gb2:2 Db3:2  Bb2:2 F2:2 Gb2:2 Bb2:2'),
   };
 
-  // ---------- 开场：理查·施特劳斯《查拉图斯特拉如是说》，按开场时间表卡点 ----------
-  // [秒, 音, 时长, 音量倍数]。划掉“周”时是大调和弦，写出“分”时掉成小调。
+  // ---------- 开场：理查·施特劳斯《查拉图斯特拉如是说》，原曲的宽广速度 ----------
+  // 时间表 I 按拍子排（见 index.html 的 INTRO），画面跟着音乐走。[秒, 音, 时长, 音量倍数]
   function introNotes(I) {
-    const n = [], put = (t, name, d, v = 1) => n.push([t, name, d, v]);
-    const drum = (from, to) => { let k = 0; for (let t = from; t < to - .05; t += .2) put(t, k++ % 2 ? 'C3' : 'G2', .13, 1.5); };
-    put(0, 'C2', I.strike, .9);
+    const n = [], b = I.beat, put = (t, name, d, v = 1) => n.push([t, name, d, v]);
+    // 第一句：C、G、高音 C 各带出一行字；大调和弦一闪（划掉“周”），垮成小调（写出“分”）
+    put(0, 'C2', I.why1 - b, .9);
     put(I.l1, 'C4', I.l2 - I.l1); put(I.l2, 'G4', I.l3 - I.l2); put(I.l3, 'C5', I.strike - I.l3);
-    put(I.strike, 'E5', I.fen - I.strike, 1.4); put(I.fen, 'Eb5', .75, 1.4); put(I.strike, 'C4', .95, 1.1);
-    drum(I.fen + .6, I.why1);
-    const m = (I.why1 + I.why2) / 2, c = I.why2 + .7;
-    put(I.why1, 'C4', m - I.why1); put(m, 'G4', I.why2 - m); put(I.why2, 'C5', c - I.why2);
-    put(c, 'Eb5', .2, 1.4); put(c + .2, 'E5', .55, 1.4); put(c, 'C4', .7, 1.1);
-    // 第三次爬升：眼看最辉煌的和弦要响，主角被推下去，全部掐断
-    const s = (I.push - I.walk) / 6;
-    ['C4', 'G4', 'C5', 'E5', 'G5', 'B5'].forEach((x, i) => put(I.walk + i * s, x, s, 1.2 + i * .08));
-    drum(I.walk, I.push);
+    put(I.strike, 'E5', I.fen - I.strike, 1.4); put(I.strike, 'C4', I.fen - I.strike, 1.1);
+    put(I.fen, 'Eb5', I.drum - I.fen + b, 1.4); put(I.fen, 'C4', I.drum - I.fen + b, 1.1);
+    for (let k = 0; I.drum + k * b / 3 < I.why1 - .01; k++) put(I.drum + k * b / 3, k % 2 ? 'C3' : 'G2', b * .22, 1.5);
+    // 第二句：小调和弦一闪，本该升成辉煌的大调，主角却被推下去，全部掐断
+    const s = I.push - b / 4;
+    put(I.why1, 'C2', I.push - I.why1, .9);
+    put(I.why1, 'C4', I.why2 - I.why1); put(I.why2, 'G4', I.walk - I.why2); put(I.walk, 'C5', s - I.walk);
+    put(s, 'Eb5', b / 4, 1.4); put(s, 'C4', b / 4, 1.1);
     return n.sort((a, b) => a[0] - b[0]);
   }
 
@@ -64,6 +63,8 @@
       v.gain.value = 0; v.gain.setValueAtTime(vol, t); v.gain.setValueAtTime(vol, t + len * .6); v.gain.linearRampToValueAtTime(0, t + len);
       o.connect(v).connect(this.bus); o.start(t); o.stop(t + len);
     }
+    // 跳过开场：正在响的音留到推下井那一刻再掐断，不再出新的音
+    skipIntro() { if (this.track === 'intro') this.i = this.intro.length; }
     // 每帧叫一次。s: { mode, t: 这个模式过了几秒, row, boss, muted }
     update(ac, s) {
       if (!ac || (ac.state && ac.state !== 'running')) return;

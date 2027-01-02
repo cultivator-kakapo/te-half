@@ -102,10 +102,12 @@ function num(str, cx, y, c, sx = 1, sy = 1) {
 }
 // 中文：小字号画出来再二值化，保证也是大颗粒像素
 const baked = new Map();
-function zh(str, cx, y, c, px = 12) {
-  const key = str + c + px;
+// fine：颗粒细几倍。小字按原来的颗粒会糊成一团，用 2
+function zh(str, cx, y, c, px = 12, fine = 1) {
+  const key = str + c + px + '/' + fine;
   if (!baked.has(key)) {
     const o = document.createElement('canvas'), k = o.getContext('2d', { willReadFrequently: true });
+    px *= fine;
     const font = `${px}px "SimHei","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif`;
     k.font = font; o.width = Math.ceil(k.measureText(str).width) + 2; o.height = Math.ceil(px * 2);
     k.scale(1, 1.55); k.font = font; k.textBaseline = 'top'; k.fillStyle = c; k.fillText(str, 1, 1);
@@ -113,8 +115,8 @@ function zh(str, cx, y, c, px = 12) {
     for (let i = 3; i < im.data.length; i += 4) im.data[i] = im.data[i] > 105 ? 255 : 0;
     k.putImageData(im, 0, 0); baked.set(key, o);
   }
-  const o = baked.get(key);
-  g.drawImage(o, Math.round(Math.round(cx - o.width / 2) * SX), Math.round(y * SY), Math.round(o.width * SX), Math.round(o.height * SY));
+  const o = baked.get(key), w = o.width / fine, h = o.height / fine;
+  g.drawImage(o, Math.round(Math.round(cx - w / 2) * SX), Math.round(y * SY), Math.round(w * SX), Math.round(h * SY));
 }
 
 // ---------- 声音：方波和噪声 ----------
@@ -333,6 +335,9 @@ function drawIntro() {
   }
   if (t > INTRO.l3) zh('两周半的 TE 续作', 80, 56, '#f8d848', 13);
   if (t > INTRO.strike) scribble(t);
+  // 只在真能跳过的时候显示
+  if (skipped === null && now > .4 && now < push - RUSH)
+    zh(touch ? '叽里咕噜说什么呢？点一下立即开始游戏' : '叽里咕噜说什么呢？按任意键立即开始游戏', 80, 152, '#fff', 8, 2);
 }
 function render() {
   if (mode === 'title') {
